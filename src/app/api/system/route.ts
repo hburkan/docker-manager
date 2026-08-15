@@ -1,9 +1,9 @@
-import { withProvider, methodNotAllowed } from "@/lib/api";
+import { withAuthProvider, methodNotAllowed } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  return withProvider((provider) => provider.getSystemInfo());
+  return withAuthProvider((provider) => provider.getSystemInfo());
 }
 
 export async function POST() {

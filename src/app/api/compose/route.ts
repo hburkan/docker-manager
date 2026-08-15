@@ -1,9 +1,9 @@
-import { withProvider, methodNotAllowed } from "@/lib/api";
+import { withAuthProvider, methodNotAllowed } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  return withProvider(async (provider) => ({
+  return withAuthProvider(async (provider) => ({
     projects: await provider.getComposeProjects(),
     standalone: await provider.getStandaloneContainers(),
   }));

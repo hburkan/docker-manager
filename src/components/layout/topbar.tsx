@@ -6,6 +6,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { useRefresh } from "@/components/refresh-provider";
 import { useSystemInfo } from "@/hooks/use-system-info";
 import { Badge } from "@/components/ui/badge";
+import { UserMenu } from "@/components/layout/user-menu";
 import { cn } from "@/lib/utils";
 
 interface TopbarProps {
@@ -68,6 +69,7 @@ export function Topbar({ onOpenMobileMenu, onToggleSidebar }: TopbarProps) {
           <RefreshCw className="size-4" />
         </Button>
         <ThemeToggle />
+        <UserMenu />
       </div>
     </header>
   );
