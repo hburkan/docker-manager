@@ -9,7 +9,15 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
-  serverExternalPackages: ["dockerode", "docker-modem", "ssh2"],
+  serverExternalPackages: [
+    "dockerode",
+    "docker-modem",
+    "ssh2",
+    "better-sqlite3",
+    "@node-rs/argon2",
+    "openid-client",
+    "jose",
+  ],
   poweredByHeader: false,
   async headers() {
     return [

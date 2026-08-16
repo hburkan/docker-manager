@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { DockerProviderError } from "./docker/errors";
 import { getDockerProvider } from "./docker";
 import type { ApiEnvelope, ApiErrorBody, ProviderSource } from "./docker/types";
+import { requireAuth } from "@/lib/auth/require";
+import { unauthorized } from "@/lib/auth/api";
 
 export function apiOk<T>(data: T, source: ProviderSource, init?: ResponseInit): NextResponse {
   const body: ApiEnvelope<T> = {
@@ -79,6 +81,14 @@ export async function withProvider<T>(
   } catch (e) {
     return handleProviderError(e);
   }
+}
+
+export async function withAuthProvider<T>(
+  fn: (provider: ReturnType<typeof getDockerProvider>) => Promise<T>
+): Promise<NextResponse> {
+  const session = await requireAuth();
+  if (!session) return unauthorized();
+  return withProvider(fn);
 }
 
 export { getDockerProvider };

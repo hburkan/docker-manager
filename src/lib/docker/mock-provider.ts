@@ -8,6 +8,7 @@ import {
   MOCK_RAW_NETWORKS,
   MOCK_RAW_SYSTEM_INFO,
   MOCK_RAW_VOLUMES,
+  MOCK_SEED_DATASETS,
   MOCK_STATS_SEEDS,
   mockUptime,
 } from "./mock-data";
@@ -19,6 +20,7 @@ import {
   normalizeNetwork,
   normalizeSystemInfo,
   normalizeVolume,
+  type RawImage,
 } from "./normalize";
 import type {
   Container,
@@ -115,16 +117,24 @@ function generateLogs(container: Container, options: LogOptions = {}): Container
 export class MockDockerProvider extends BaseDockerProvider {
   readonly source = "mock" as const;
 
+  private seed: string | null;
   private containers: Container[] | null = null;
   private images: Image[] | null = null;
   private volumes: Volume[] | null = null;
   private networks: DockerNetwork[] | null = null;
   private systemInfo: DockerSystemInfo | null = null;
 
+  constructor(opts: { seed?: string } = {}) {
+    super();
+    this.seed = opts.seed ?? null;
+  }
+
   private getContainers(): Container[] {
     if (!this.containers) {
-      this.containers = MOCK_RAW_CONTAINERS.map((raw) => {
-        const container = normalizeContainerInspect(raw);
+      const dataset = this.seed ? MOCK_SEED_DATASETS[this.seed] : undefined;
+      const raw = dataset?.containers ?? MOCK_RAW_CONTAINERS;
+      this.containers = raw.map((rawContainer) => {
+        const container = normalizeContainerInspect(rawContainer);
         const stats = buildStats(container.name, container.id, container.running);
         return {
           ...container,
@@ -140,14 +150,30 @@ export class MockDockerProvider extends BaseDockerProvider {
 
   private getImages(): Image[] {
     if (!this.images) {
-      this.images = enrichImages(MOCK_RAW_IMAGES.map(normalizeImage), this.getContainers());
+      const dataset = this.seed ? MOCK_SEED_DATASETS[this.seed] : undefined;
+      let rawImages = MOCK_RAW_IMAGES;
+      if (dataset) {
+        rawImages = dataset.containers.map((raw) => {
+          const imageName = raw.Config?.Image ?? "unknown";
+          const imageId = raw.Id ?? imageName;
+          return {
+            Id: `sha256:${imageId}`,
+            RepoTags: [imageName],
+            RepoDigests: [`${imageName}@sha256:${imageId}`],
+            Created: Math.floor(Date.now() / 1000) - 3 * 86400,
+            Size: 100000000,
+          } as RawImage;
+        });
+      }
+      this.images = enrichImages(rawImages.map(normalizeImage), this.getContainers());
     }
     return this.images;
   }
 
   private getVolumes(): Volume[] {
     if (!this.volumes) {
-      this.volumes = enrichVolumes(MOCK_RAW_VOLUMES.map(normalizeVolume), this.getContainers());
+      this.volumes = MOCK_RAW_VOLUMES.map(normalizeVolume);
+      this.volumes = enrichVolumes(this.volumes, this.getContainers());
     }
     return this.volumes;
   }
@@ -161,9 +187,26 @@ export class MockDockerProvider extends BaseDockerProvider {
 
   private computeSystemInfo(): DockerSystemInfo {
     if (!this.systemInfo) {
+      const dataset = this.seed ? MOCK_SEED_DATASETS[this.seed] : undefined;
       const containers = this.getContainers();
       const running = containers.filter((c) => c.running).length;
       const paused = containers.filter((c) => c.state === "paused").length;
+      if (dataset) {
+        this.systemInfo = {
+          ...normalizeSystemInfo(MOCK_RAW_SYSTEM_INFO),
+          hostname: dataset.hostname,
+          serverVersion: "28.0.0",
+          osType: "linux",
+          arch: "amd64",
+          containers: containers.length,
+          runningContainers: running,
+          pausedContainers: paused,
+          stoppedContainers: containers.length - running - paused,
+          images: this.getImages().length,
+          uptimeSeconds: mockUptime(),
+        };
+        return this.systemInfo;
+      }
       this.systemInfo = {
         ...normalizeSystemInfo(MOCK_RAW_SYSTEM_INFO),
         containers: containers.length,

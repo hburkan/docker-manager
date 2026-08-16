@@ -1,21 +1,28 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { Menu, PanelLeft, RefreshCw, Database } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useRefresh } from "@/components/refresh-provider";
 import { useSystemInfo } from "@/hooks/use-system-info";
 import { Badge } from "@/components/ui/badge";
+import { UserMenu } from "@/components/layout/user-menu";
+import { ServerSelector, type ServerSummary } from "@/components/servers/server-selector";
 import { cn } from "@/lib/utils";
 
 interface TopbarProps {
   onOpenMobileMenu: () => void;
   onToggleSidebar: () => void;
+  servers: ServerSummary[];
 }
 
-export function Topbar({ onOpenMobileMenu, onToggleSidebar }: TopbarProps) {
+export function Topbar({ onOpenMobileMenu, onToggleSidebar, servers }: TopbarProps) {
   const { refresh } = useRefresh();
-  const { info, error, loading } = useSystemInfo();
+  const pathname = usePathname();
+  const m = pathname.match(/^\/servers\/([^/]+)(\/.*)?$/);
+  const serverId = m?.[1] ?? null;
+  const { info, error, loading } = useSystemInfo(serverId);
   const connected = !error && !!info;
 
   return (
@@ -39,6 +46,7 @@ export function Topbar({ onOpenMobileMenu, onToggleSidebar }: TopbarProps) {
         >
           <PanelLeft className="size-4" />
         </Button>
+        <ServerSelector servers={servers} serverId={serverId} />
       </div>
 
       <div className="flex items-center gap-2">
@@ -68,6 +76,7 @@ export function Topbar({ onOpenMobileMenu, onToggleSidebar }: TopbarProps) {
           <RefreshCw className="size-4" />
         </Button>
         <ThemeToggle />
+        <UserMenu />
       </div>
     </header>
   );

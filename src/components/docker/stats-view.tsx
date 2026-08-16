@@ -14,18 +14,22 @@ import type { ContainerStats } from "@/lib/docker/types";
 
 interface StatsViewProps {
   containerId: string;
+  serverId?: string;
   className?: string;
 }
 
-export function StatsView({ containerId, className }: StatsViewProps) {
+export function StatsView({ containerId, serverId, className }: StatsViewProps) {
   const { version } = useRefresh();
   const [stats, setStats] = useState<ContainerStats | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [live, setLive] = useState(true);
 
   const load = useCallback(async (): Promise<ContainerStats> => {
-    return await fetchApi<ContainerStats>(`/api/containers/${containerId}/stats`);
-  }, [containerId]);
+    const base = serverId
+      ? `/api/servers/${serverId}/containers/${containerId}`
+      : `/api/containers/${containerId}`;
+    return await fetchApi<ContainerStats>(`${base}/stats`);
+  }, [containerId, serverId]);
 
   useEffect(() => {
     let active = true;

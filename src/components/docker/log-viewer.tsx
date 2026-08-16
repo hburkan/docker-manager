@@ -21,12 +21,13 @@ type LogLine = { timestamp: string | null; stream: string; message: string };
 
 interface LogViewerProps {
   containerId: string;
+  serverId?: string;
   className?: string;
 }
 
 const TAIL_DEFAULT = 500;
 
-export function LogViewer({ containerId, className }: LogViewerProps) {
+export function LogViewer({ containerId, serverId, className }: LogViewerProps) {
   const { version } = useRefresh();
   const [stream, setStream] = useState<Stream>("all");
   const [live, setLive] = useState(false);
@@ -36,10 +37,13 @@ export function LogViewer({ containerId, className }: LogViewerProps) {
   const scrollerRef = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async (): Promise<LogLine[]> => {
+    const base = serverId
+      ? `/api/servers/${serverId}/containers/${containerId}`
+      : `/api/containers/${containerId}`;
     return await fetchApi<LogLine[]>(
-      `/api/containers/${containerId}/logs?lines=${TAIL_DEFAULT}&stream=${stream}`
+      `${base}/logs?lines=${TAIL_DEFAULT}&stream=${stream}`
     );
-  }, [containerId, stream]);
+  }, [containerId, serverId, stream]);
 
   useEffect(() => {
     let active = true;

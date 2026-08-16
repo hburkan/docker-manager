@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { withProvider, methodNotAllowed, apiError } from "@/lib/api";
+import { withAuthProvider, methodNotAllowed, apiError } from "@/lib/api";
 import { isValidContainerId } from "@/lib/docker/validate";
 
 export const dynamic = "force-dynamic";
@@ -25,7 +25,7 @@ export async function GET(
     return apiError("BAD_REQUEST", "lines must be between 1 and 5000.", 400);
   }
 
-  return withProvider((provider) => provider.getContainerLogs(id, { lines, timestamps, stream }));
+  return withAuthProvider((provider) => provider.getContainerLogs(id, { lines, timestamps, stream }));
 }
 
 export async function POST() {

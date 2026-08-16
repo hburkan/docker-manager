@@ -1,4 +1,4 @@
-import { withProvider, methodNotAllowed } from "@/lib/api";
+import { withAuthProvider, methodNotAllowed } from "@/lib/api";
 import { apiError } from "@/lib/api";
 import { isValidContainerId } from "@/lib/docker/validate";
 
@@ -9,7 +9,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/containers/[id]
   if (!isValidContainerId(id)) {
     return apiError("BAD_REQUEST", "Invalid container id.", 400);
   }
-  return withProvider(async (provider) => {
+  return withAuthProvider(async (provider) => {
     const container = await provider.getContainer(id);
     if (!container) {
       return apiError("CONTAINER_NOT_FOUND", `The container "${id}" no longer exists.`, 404);

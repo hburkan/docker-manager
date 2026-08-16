@@ -11,7 +11,7 @@ interface SystemInfoState {
   loading: boolean;
 }
 
-export function useSystemInfo(pollMs = 30000): SystemInfoState {
+export function useSystemInfo(serverId?: string | null, pollMs = 30000): SystemInfoState {
   const { version } = useRefresh();
   const [state, setState] = useState<SystemInfoState>({ info: null, error: null, loading: true });
 
@@ -21,7 +21,8 @@ export function useSystemInfo(pollMs = 30000): SystemInfoState {
     async function load() {
       setState((prev) => ({ ...prev, loading: prev.info === null }));
       try {
-        const info = await fetchApi<DockerSystemInfo>("/api/system");
+        const url = serverId ? `/api/servers/${serverId}/system` : "/api/system";
+        const info = await fetchApi<DockerSystemInfo>(url);
         if (!cancelled) setState({ info, error: null, loading: false });
       } catch (e) {
         if (!cancelled) {
@@ -40,7 +41,7 @@ export function useSystemInfo(pollMs = 30000): SystemInfoState {
       cancelled = true;
       clearInterval(id);
     };
-  }, [version, pollMs]);
+  }, [version, pollMs, serverId]);
 
   return state;
 }
