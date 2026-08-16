@@ -3,12 +3,14 @@
 import { cn } from "@/lib/utils";
 import { SidebarBrand, ServerFooter } from "./sidebar-content";
 import { SidebarNav } from "./sidebar-nav";
+import type { ServerSummary } from "@/components/servers/server-selector";
 
 interface SidebarProps {
   collapsed: boolean;
+  servers: ServerSummary[];
 }
 
-export function Sidebar({ collapsed }: SidebarProps) {
+export function Sidebar({ collapsed, servers }: SidebarProps) {
   return (
     <aside
       data-collapsed={collapsed}
@@ -22,7 +24,7 @@ export function Sidebar({ collapsed }: SidebarProps) {
         <SidebarNav collapsed={collapsed} />
       </div>
       <div className="border-t border-sidebar-border p-3">
-        <ServerFooter collapsed={collapsed} />
+        <ServerFooter collapsed={collapsed} servers={servers} />
       </div>
     </aside>
   );

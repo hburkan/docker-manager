@@ -1,6 +1,7 @@
 import Docker from "dockerode";
 import { BaseDockerProvider } from "./base-provider";
 import { DockerProviderError, notFoundError } from "./errors";
+import type { DockerEngineOptions } from "./connections/types";
 import {
   demuxDockerLogs,
   enrichImages,
@@ -97,14 +98,27 @@ export class DockerEngineProvider extends BaseDockerProvider {
   private docker: Docker;
   private statsCache = new TtlCache<ContainerStats | null>();
 
-  constructor() {
+  constructor(opts: DockerEngineOptions = {}) {
     super();
-    const socketPath = process.env.DOCKER_SOCKET_PATH || "/var/run/docker.sock";
-    this.docker = new Docker(
-      process.env.DOCKER_HOST
-        ? { host: process.env.DOCKER_HOST, port: Number(process.env.DOCKER_PORT ?? 2375) }
-        : { socketPath }
-    );
+    if (opts.socketPath || opts.host || opts.protocol) {
+      this.docker = new Docker({
+        ...(opts.socketPath ? { socketPath: opts.socketPath } : {}),
+        ...(opts.host ? { host: opts.host } : {}),
+        ...(opts.port ? { port: opts.port } : {}),
+        ...(opts.protocol ? { protocol: opts.protocol } : {}),
+        ...(opts.ca !== undefined ? { ca: opts.ca } : {}),
+        ...(opts.cert !== undefined ? { cert: opts.cert } : {}),
+        ...(opts.key !== undefined ? { key: opts.key } : {}),
+        ...(opts.rejectUnauthorized !== undefined ? { rejectUnauthorized: opts.rejectUnauthorized } : {}),
+      });
+    } else {
+      const socketPath = process.env.DOCKER_SOCKET_PATH || "/var/run/docker.sock";
+      this.docker = new Docker(
+        process.env.DOCKER_HOST
+          ? { host: process.env.DOCKER_HOST, port: Number(process.env.DOCKER_PORT ?? 2375) }
+          : { socketPath }
+      );
+    }
   }
 
   private async getContainerRaw(id: string) {

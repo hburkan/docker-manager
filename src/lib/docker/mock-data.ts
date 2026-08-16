@@ -541,6 +541,42 @@ const SEEDS: FixtureSeed[] = [
 
 export const MOCK_RAW_CONTAINERS: RawContainerInspect[] = SEEDS.map(toRawContainer);
 
+function seedContainer(id: string, name: string, image: string, extra: Partial<FixtureSeed> = {}): RawContainerInspect {
+  return toRawContainer({
+    id,
+    name,
+    image,
+    state: "running",
+    status: "Up 2 hours",
+    ports: { "8080/tcp": [{ HostIp: "0.0.0.0", HostPort: "8080" }] },
+    createdAt: daysAgo(3),
+    startedAt: new Date(Date.now() - 7200000).toISOString(),
+    ...extra,
+  });
+}
+
+export interface MockSeedDataset {
+  hostname: string;
+  containers: RawContainerInspect[];
+}
+
+export const MOCK_SEED_DATASETS: Record<string, MockSeedDataset> = {
+  alpha: {
+    hostname: "server-a",
+    containers: [
+      seedContainer("abc123def456abc123def456abc123def456", "alpha-app", "alpha/app:1.0", { labels: { role: "alpha" } }),
+      seedContainer("a1111111111111111111111111111111111", "alpha-db", "postgres:16"),
+    ],
+  },
+  beta: {
+    hostname: "server-b",
+    containers: [
+      seedContainer("abc123def456abc123def456abc123def456", "beta-app", "beta/app:2.0", { labels: { role: "beta" } }),
+      seedContainer("b2222222222222222222222222222222222", "beta-worker", "beta/worker:2.0"),
+    ],
+  },
+};
+
 export const MOCK_RAW_IMAGES: RawImage[] = [
   { Id: "sha256:3f2a9c1e8b4d6a7f", RepoTags: ["vaultwarden/server:1.37.1"], RepoDigests: ["vaultwarden/server@sha256:9c0e1d2b3a4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d"], Created: Math.floor(Date.now() / 1000) - 90 * 86400, Size: 45283914 },
   { Id: "sha256:7d1e3f5a9b2c4d6e", RepoTags: ["n8nio/n8n:latest"], RepoDigests: ["n8nio/n8n@sha256:a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0"], Created: Math.floor(Date.now() / 1000) - 3 * 86400, Size: 123456789 },

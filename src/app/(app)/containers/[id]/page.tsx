@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { getDockerProvider } from "@/lib/docker";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -9,6 +10,7 @@ import { DockerUnavailable, ErrorState } from "@/components/docker/error-state";
 import { isValidContainerId } from "@/lib/docker/validate";
 import type { Container } from "@/lib/docker/types";
 import { requirePageAuth } from "@/lib/auth/require";
+import { resolveLegacyServerId } from "@/lib/servers/legacy-redirect";
 
 export const dynamic = "force-dynamic";
 
@@ -24,6 +26,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function ContainerDetailPage({ params }: PageProps) {
   await requirePageAuth();
   const { id } = await params;
+  const serverId = resolveLegacyServerId();
+  if (serverId) redirect(`/servers/${serverId}/containers/${id}`);
   return (
     <Suspense fallback={<ContainerDetailSkeleton />}>
       <ContainerLoader id={id} />

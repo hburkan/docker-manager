@@ -65,6 +65,43 @@ export const MIGRATIONS: Migration[] = [
       CREATE INDEX IF NOT EXISTS idx_user_identities_user ON user_identities(user_id);
     `,
   },
+  {
+    id: 3,
+    name: "multi-server",
+    up: `
+      CREATE TABLE IF NOT EXISTS docker_servers (
+        id              TEXT PRIMARY KEY,
+        name            TEXT NOT NULL,
+        description     TEXT,
+        connection_type TEXT NOT NULL CHECK (connection_type IN ('LOCAL_SOCKET','DOCKER_TLS','LEGACY_TCP')),
+        provider_kind   TEXT NOT NULL DEFAULT 'docker' CHECK (provider_kind IN ('docker','mock')),
+        socket_path     TEXT,
+        host            TEXT,
+        port            INTEGER,
+        tls_verify      INTEGER NOT NULL DEFAULT 1 CHECK (tls_verify IN (0,1)),
+        enabled         INTEGER NOT NULL DEFAULT 1 CHECK (enabled IN (0,1)),
+        status          TEXT NOT NULL DEFAULT 'UNKNOWN' CHECK (status IN ('UNKNOWN','ONLINE','OFFLINE','ERROR','DISABLED')),
+        mock_seed       TEXT,
+        created_at      TEXT NOT NULL,
+        updated_at      TEXT NOT NULL,
+        last_checked_at TEXT,
+        last_success_at TEXT,
+        last_error      TEXT
+      );
+      CREATE INDEX IF NOT EXISTS idx_docker_servers_enabled ON docker_servers(enabled);
+      CREATE INDEX IF NOT EXISTS idx_docker_servers_created ON docker_servers(created_at);
+
+      CREATE TABLE IF NOT EXISTS docker_server_credentials (
+        server_id         TEXT PRIMARY KEY REFERENCES docker_servers(id) ON DELETE CASCADE,
+        credential_type   TEXT NOT NULL,
+        encrypted_payload TEXT NOT NULL,
+        key_version       INTEGER NOT NULL DEFAULT 1,
+        created_at        TEXT NOT NULL,
+        updated_at        TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_credentials_server ON docker_server_credentials(server_id);
+    `,
+  },
 ];
 
 export function migrate(db: Database.Database): void {

@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { PageHeader } from "@/components/docker/page-header";
 import { SettingsPasswordForm } from "@/components/auth/settings-password-form";
 import { requirePageAuth } from "@/lib/auth/require";
-import { User, ShieldCheck, Shield } from "lucide-react";
+import { User, ShieldCheck, Shield, Server } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -39,6 +40,22 @@ export default async function SettingsPage() {
           <SettingsPasswordForm />
         </div>
       </div>
+      {session.user.role === "admin" && (
+        <Link
+          href="/settings/servers"
+          className="group flex items-start gap-3 rounded-lg border p-4 transition-colors hover:bg-muted/50"
+        >
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
+            <Server className="size-5" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-sm font-medium group-hover:underline">Docker Servers</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Configure the Docker Engines this installation can monitor
+            </p>
+          </div>
+        </Link>
+      )}
     </div>
   );
 }

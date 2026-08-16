@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { redirect } from "next/navigation";
 import { getDockerProvider } from "@/lib/docker";
 import { PageHeader } from "@/components/docker/page-header";
 import { RefreshButton } from "@/components/docker/refresh-button";
@@ -6,11 +7,14 @@ import { VolumesView } from "@/components/volumes/volumes-view";
 import { PageWithError, TablePageSkeleton, errorFrom } from "@/components/docker/page-frames";
 import type { Volume } from "@/lib/docker/types";
 import { requirePageAuth } from "@/lib/auth/require";
+import { resolveLegacyServerId } from "@/lib/servers/legacy-redirect";
 
 export const dynamic = "force-dynamic";
 
 export default async function VolumesPage() {
   await requirePageAuth();
+  const serverId = resolveLegacyServerId();
+  if (serverId) redirect(`/servers/${serverId}/volumes`);
   return (
     <Suspense fallback={<TablePageSkeleton description="Persistent storage on this host" />}>
       <Volumes />

@@ -22,7 +22,7 @@ import { LogViewer } from "@/components/docker/log-viewer";
 
 const ACTION_LABELS = ["Start", "Stop", "Restart", "Remove"];
 
-export function ContainerDetail({ container }: { container: Container }) {
+export function ContainerDetail({ container, serverId }: { container: Container; serverId?: string }) {
   const now = useNow();
   const uptimeSeconds =
     container.startedAt && now
@@ -137,11 +137,11 @@ export function ContainerDetail({ container }: { container: Container }) {
         </TabsContent>
 
         <TabsContent value="stats">
-          <StatsView containerId={container.id} />
+          <StatsView containerId={container.id} serverId={serverId} />
         </TabsContent>
 
         <TabsContent value="logs">
-          <LogViewer containerId={container.id} />
+          <LogViewer containerId={container.id} serverId={serverId} />
         </TabsContent>
 
         <TabsContent value="environment">

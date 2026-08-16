@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { redirect } from "next/navigation";
 import { getDockerProvider } from "@/lib/docker";
 import { PageHeader } from "@/components/docker/page-header";
 import { RefreshButton } from "@/components/docker/refresh-button";
@@ -8,11 +9,14 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Container } from "@/lib/docker/types";
 import { requirePageAuth } from "@/lib/auth/require";
+import { resolveLegacyServerId } from "@/lib/servers/legacy-redirect";
 
 export const dynamic = "force-dynamic";
 
 export default async function ContainersPage() {
   await requirePageAuth();
+  const serverId = resolveLegacyServerId();
+  if (serverId) redirect(`/servers/${serverId}/containers`);
   return (
     <Suspense fallback={<ContainersSkeleton />}>
       <Containers />

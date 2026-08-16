@@ -13,14 +13,15 @@ import { Sidebar } from "./sidebar";
 import { Topbar } from "./topbar";
 import { SidebarBrand, ServerFooter } from "./sidebar-content";
 import { SidebarNav } from "./sidebar-nav";
+import type { ServerSummary } from "@/components/servers/server-selector";
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+export function AppShell({ children, servers }: { children: React.ReactNode; servers: ServerSummary[] }) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <Sidebar collapsed={collapsed} />
+      <Sidebar collapsed={collapsed} servers={servers} />
 
       <div
         className={cn(
@@ -31,6 +32,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <Topbar
           onOpenMobileMenu={() => setMobileOpen(true)}
           onToggleSidebar={() => setCollapsed((c) => !c)}
+          servers={servers}
         />
         <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8">{children}</main>
       </div>
@@ -47,7 +49,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <SidebarNav onNavigate={() => setMobileOpen(false)} />
             </div>
             <div className="border-t border-sidebar-border p-3">
-              <ServerFooter />
+              <ServerFooter servers={servers} />
             </div>
           </div>
         </SheetContent>

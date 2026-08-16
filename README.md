@@ -21,6 +21,9 @@ Built with **Next.js 16 (App Router)**, **TypeScript**, **Tailwind CSS v4**, **s
 - **Mock provider** — a realistic demo dataset (vaultwarden, n8n, billionmail ×7, strapi, turkuaz,
   uptime-kuma, beszel, postgres, …) so the app runs safely anywhere, with no Docker daemon needed.
 - **Real provider** — read-only access to a live Docker Engine over its Unix socket (or TCP).
+- **Multi-server (V3)** — monitor several Docker Engines from one installation: local sockets and
+  remote TLS engines, with a server selector in the top bar and TLS client credentials encrypted at
+  rest. See `docs/MULTI-SERVER.md`.
 - **Dark-first theme** with light mode support, keyboard-friendly tables, and responsive mobile cards.
 
 ## Quick start
@@ -50,10 +53,20 @@ Copy `.env.example` to `.env.local` and adjust:
 | `LOGIN_MAX_ATTEMPTS`         | `5`                    | Failed logins allowed before a lockout.               |
 | `LOGIN_RATE_WINDOW_MS`       | `900000`               | Rate-limit window (15 min).                           |
 | `LOGIN_LOCKOUT_MS`           | `900000`               | Lockout duration (15 min).                            |
+| `DOCKER_MANAGER_CREDENTIAL_KEY` | — *(required for TLS)* | Encrypts remote Docker server credentials at rest (V3). |
 
 > **Safety:** `DOCKER_PROVIDER` defaults to `mock`, so the app is always runnable and never
 > accidentally touches a live daemon. When pointing at a real engine, the provider is strictly
 > read-only: it never starts, stops, removes, or modifies anything.
+
+### Multi-server (V3)
+
+Docker Engines are managed under **Settings → Docker Servers** (admin only). Each server is either a
+local Unix socket or a remote Docker TLS endpoint. Pages live under `/servers/[serverId]/…` and a
+selector in the top bar switches between engines. Remote TLS client credentials are encrypted at
+rest with `DOCKER_MANAGER_CREDENTIAL_KEY` (AES-256-GCM) and never reach the browser. The first
+server is auto-seeded from the classic `DOCKER_PROVIDER` / `DOCKER_HOST` / `DOCKER_SOCKET_PATH`
+environment variables. Full details: [`docs/MULTI-SERVER.md`](docs/MULTI-SERVER.md).
 
 ### First-boot admin
 

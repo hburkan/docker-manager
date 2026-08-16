@@ -79,6 +79,44 @@ describe("MockDockerProvider", () => {
   });
 });
 
+describe("MockDockerProvider seed datasets", () => {
+  it("seed alpha exposes only alpha containers", async () => {
+    const provider = new MockDockerProvider({ seed: "alpha" });
+    const containers = await provider.listContainers();
+    const names = containers.map((c) => c.name);
+    expect(names).toContain("alpha-app");
+    expect(names).not.toContain("beta-app");
+  });
+
+  it("seed beta exposes only beta containers", async () => {
+    const provider = new MockDockerProvider({ seed: "beta" });
+    const containers = await provider.listContainers();
+    const names = containers.map((c) => c.name);
+    expect(names).toContain("beta-app");
+    expect(names).not.toContain("alpha-app");
+  });
+
+  it("resolves the shared container id per seed", async () => {
+    const alpha = new MockDockerProvider({ seed: "alpha" });
+    const beta = new MockDockerProvider({ seed: "beta" });
+    const shared = "abc123def456abc123def456abc123def456";
+    expect((await alpha.getContainer(shared))?.name).toBe("alpha-app");
+    expect((await beta.getContainer(shared))?.name).toBe("beta-app");
+    expect((await alpha.listContainers()).find((c) => c.id === shared)?.id).toBe(shared);
+    expect((await beta.listContainers()).find((c) => c.id === shared)?.id).toBe(shared);
+  });
+
+  it("system info hostname reflects the seed", async () => {
+    expect((await new MockDockerProvider({ seed: "alpha" }).getSystemInfo()).hostname).toBe("server-a");
+    expect((await new MockDockerProvider({ seed: "beta" }).getSystemInfo()).hostname).toBe("server-b");
+  });
+
+  it("default constructor keeps the original hostname", async () => {
+    const info = await new MockDockerProvider().getSystemInfo();
+    expect(info.hostname).toBe("vps-hbo");
+  });
+});
+
 describe("notFoundError", () => {
   it("produces a CONTAINER_NOT_FOUND error", () => {
     const err = notFoundError("container", "abc");

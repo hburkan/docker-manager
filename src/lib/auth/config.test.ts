@@ -28,6 +28,7 @@ describe("getAuthConfig", () => {
     expect(cfg.loginMaxAttempts).toBe(5);
     expect(cfg.loginWindowMs).toBe(15 * 60 * 1000);
     expect(cfg.loginLockoutMs).toBe(15 * 60 * 1000);
+    expect(cfg.credentialKey).toBeNull();
   });
 
   it("reads custom values from the environment", () => {
@@ -49,6 +50,13 @@ describe("getAuthConfig", () => {
     expect(cfg.loginMaxAttempts).toBe(3);
     expect(cfg.loginWindowMs).toBe(60000);
     expect(cfg.loginLockoutMs).toBe(120000);
+  });
+
+  it("parses the credential key", () => {
+    const cfg = getAuthConfig({
+      DOCKER_MANAGER_CREDENTIAL_KEY: "  my-super-secret-key  ",
+    } as unknown as NodeJS.ProcessEnv);
+    expect(cfg.credentialKey).toBe("my-super-secret-key");
   });
 
   it("falls back to defaults for invalid numeric overrides", () => {

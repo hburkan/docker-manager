@@ -120,6 +120,45 @@ src/lib/docker/
 - Authorization: `requireRole(user, "admin")` exists for future admin-gated actions; today both
   roles see the full read-only dashboard.
 
+## Multi-server (V3)
+
+### Storage
+
+- `docker_servers` (migration v3) — one row per engine: name/description, `connection_type`
+  (`LOCAL_SOCKET | DOCKER_TLS | LEGACY_TCP`), `provider_kind` (`docker | mock`), socket/host/port,
+  `tls_verify`, `enabled`, `status` (`UNKNOWN | ONLINE | OFFLINE | ERROR | DISABLED`), timestamps
+  and a sanitized `last_error`. `mock_seed` exists for deterministic local/test isolation only — it
+  is never settable through the API and never leaves the server/test boundary.
+- `docker_server_credentials` — server id + `kind` (`TLS_PEM`) + an AES-256-GCM envelope
+  (`{ v, keyVersion, iv, tag, data }`) wrapping the PEM values. The key is SHA-256-derived from
+  `DOCKER_MANAGER_CREDENTIAL_KEY`. Missing key ⇒ `CREDENTIAL_KEY_MISSING`; TLS servers fail closed
+  rather than serve plaintext.
+
+### Resolution
+
+- `DockerProviderFactory.create(row, creds?)` is the single connection boundary. It picks
+  `DockerEngineProvider` (socket or TLS) or `MockDockerProvider` from `provider_kind`.
+- `resolveServerProvider(db, config, serverId)` (service layer) is the only way a server-scoped page
+  or API route obtains a provider: authorize → load row → fail if disabled → decrypt creds (TLS) →
+  build provider. Credentials live in a request-scoped local variable only.
+- `ensureDefaultServer(db)` auto-seeds one row when the table is empty (mock/local/TCP per
+  `DOCKER_PROVIDER`/`DOCKER_HOST`). Legacy URLs 307-redirect server-side to the default server via
+  `resolveLegacyServerId()`; with no rows they fall back to the classic `getDockerProvider()`.
+
+### Routes
+
+| Route | Notes |
+| ----- | ----- |
+| `GET/POST /api/servers` | list (any auth) / create (admin + CSRF) |
+| `GET/PATCH/DELETE /api/servers/:id` | get/update/delete (mutations admin + CSRF) |
+| `POST /api/servers/:id/test` | admin + CSRF; read-only `docker version`/`info` |
+| `/api/servers/:serverId/{system,containers,images,volumes,networks,compose}` | server-scoped read-only data (auth; disabled → 403) |
+| `/api/servers/:serverId/containers/:containerId/{logs,stats}` | server-scoped logs/stats |
+
+Server-scoped data routes resolve only the requested `serverId`; a `serverId` never cross-contaminates
+another server's data. `ServerView` contains no credential fields; responses, RSC props, audit
+metadata, and errors carry only safe identifiers/labels.
+
 ## API contract
 
 All responses use a stable envelope:

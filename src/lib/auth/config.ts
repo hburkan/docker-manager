@@ -13,6 +13,7 @@ export interface AuthConfig {
   googleRedirectUri: string | null;
   googleAllowedEmails: string[];
   googleAllowedDomains: string[];
+  credentialKey: string | null;
 }
 
 export const DEFAULT_SESSION_TTL_HOURS = 24;
@@ -52,5 +53,6 @@ export function getAuthConfig(env: NodeJS.ProcessEnv = process.env): AuthConfig 
     googleRedirectUri: env.GOOGLE_REDIRECT_URI?.trim() || null,
     googleAllowedEmails: parseCsv(env.GOOGLE_ALLOWED_EMAILS),
     googleAllowedDomains: parseCsv(env.GOOGLE_ALLOWED_DOMAINS),
+    credentialKey: env.DOCKER_MANAGER_CREDENTIAL_KEY?.trim() || null,
   };
 }

@@ -1,15 +1,19 @@
 import { Suspense } from "react";
+import { redirect } from "next/navigation";
 import { getDockerProvider } from "@/lib/docker";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent } from "@/components/ui/card";
 import { MetricCardSkeleton } from "@/components/docker/metric-card";
 import { DashboardView, type DashboardData, type DashboardError } from "@/components/dashboard/dashboard-view";
 import { requirePageAuth } from "@/lib/auth/require";
+import { resolveLegacyServerId } from "@/lib/servers/legacy-redirect";
 
 export const dynamic = "force-dynamic";
 
 export default async function DashboardPage() {
   await requirePageAuth();
+  const serverId = resolveLegacyServerId();
+  if (serverId) redirect(`/servers/${serverId}`);
   return (
     <Suspense fallback={<DashboardSkeleton />}>
       <DashboardDataLoader />

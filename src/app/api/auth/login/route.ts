@@ -11,6 +11,7 @@ import { LoginRateLimiter } from "@/lib/auth/rate-limit";
 import { sessionCookieOptions } from "@/lib/auth/require";
 import { recordAuditEvent } from "@/lib/auth/audit";
 import { safeLog } from "@/lib/auth/api";
+import { ensureDefaultServer } from "@/lib/servers/bootstrap";
 
 export const dynamic = "force-dynamic";
 
@@ -76,6 +77,7 @@ export async function POST(req: NextRequest) {
 
   try {
     await ensureAdminUser(db, config);
+    ensureDefaultServer(db);
   } catch (e) {
     if (e instanceof AdminBootstrapError) {
       console.error("[auth] " + e.message);

@@ -1,8 +1,10 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { Container, Server, Cpu } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useSystemInfo } from "@/hooks/use-system-info";
+import type { ServerSummary } from "@/components/servers/server-selector";
 
 export function SidebarBrand({ collapsed = false }: { collapsed?: boolean }) {
   return (
@@ -37,10 +39,14 @@ export function StatusDot({ state }: { state: "loading" | "online" | "offline" }
   );
 }
 
-export function ServerFooter({ collapsed = false }: { collapsed?: boolean }) {
-  const { info, error, loading } = useSystemInfo();
+export function ServerFooter({ collapsed = false, servers }: { collapsed?: boolean; servers?: ServerSummary[] }) {
+  const pathname = usePathname();
+  const m = pathname.match(/^\/servers\/([^/]+)(\/.*)?$/);
+  const serverId = m?.[1] ?? null;
+  const { info, error, loading } = useSystemInfo(serverId);
   const connected = !error && !!info;
   const dotState = loading && !info ? "loading" : connected ? "online" : "offline";
+  const currentName = servers?.find((s) => s.id === serverId)?.name;
 
   return (
     <div
@@ -53,7 +59,7 @@ export function ServerFooter({ collapsed = false }: { collapsed?: boolean }) {
         <>
           <div className="flex items-center gap-2 text-xs">
             <StatusDot state={dotState} />
-            <span className="font-medium">{connected ? "Server online" : "Server offline"}</span>
+            <span className="font-medium">{currentName ?? (connected ? "Server online" : "Server offline")}</span>
           </div>
           <div className="mt-2 flex items-center gap-1.5 text-[11px] text-muted-foreground">
             <Server className="size-3 shrink-0" />

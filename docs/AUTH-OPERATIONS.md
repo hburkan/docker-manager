@@ -41,6 +41,7 @@ Set the variables and restart — no other state is required.
 | `GOOGLE_REDIRECT_URI`        | — *(required to enable)* | Must match the Authorized redirect URI exactly. |
 | `GOOGLE_ALLOWED_EMAILS`      | —                      | Comma-separated emails allowed to sign in.   |
 | `GOOGLE_ALLOWED_DOMAINS`     | —                      | Comma-separated domains allowed to sign in.  |
+| `DOCKER_MANAGER_CREDENTIAL_KEY` | — *(required for TLS)* | Encrypts remote Docker server credentials at rest (V3). |
 
 ## Google sign-in (OAuth/OIDC)
 
@@ -101,6 +102,26 @@ separate session system — a successful Google login issues the exact same `dm_
 | Clicking the button returns to `/login?google=error` | Check `audit_logs` for `GOOGLE_LOGIN_FAILURE`/`GOOGLE_LOGIN_REJECTED` metadata — the reason label tells you why (unverified email, not allowed, unknown user, …). |
 | Google shows "redirect_uri_mismatch" | `GOOGLE_REDIRECT_URI` does not exactly match the Authorized redirect URI in Cloud Console. |
 | A Google account that should sign in is rejected | Its verified email is not in the allow-lists, or there is no Docker Manager account with that email. |
+
+## Multi-server authorization (V3)
+
+The V3 multi-server layer (`/servers/[serverId]/…`, `/api/servers…`) reuses the V2 session model and
+adds **server management** as an admin-only concern:
+
+- **Roles** — both `admin` and `viewer` can list servers and view server-scoped data. Only `admin`
+  can create, update, delete, enable/disable, or test servers. Viewers get a read-only list with no
+  action buttons.
+- **Order of checks** — every server-scoped path authorizes **before** any credential decryption or
+  Docker connection: `requirePageAuth` / `requireAdmin` first, then `resolveServerProvider`
+  (load row → fail if disabled → decrypt). Disabled servers fail with `SERVER_DISABLED` (403)
+  without ever touching the Docker daemon.
+- **CSRF** — server management mutations (`POST/PATCH/DELETE /api/servers…`) require
+  `requireSameOrigin`, exactly like the V2 state-changing endpoints.
+- **Audit events** — server lifecycle adds: `SERVER_CREATED`, `SERVER_UPDATED`, `SERVER_DELETED`,
+  `SERVER_ENABLED`, `SERVER_DISABLED`, and `SERVER_CONNECTION_TESTED`. Metadata is limited to safe
+  labels (`server_id`, `server_name`, `connection_type`, `result`) — never credentials or PEMs.
+
+See `docs/MULTI-SERVER.md` for the full operations guide.
 
 ## What every sign-in does
 

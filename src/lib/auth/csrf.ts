@@ -12,3 +12,9 @@ export function verifySameOrigin(request: Request): boolean {
     return false;
   }
 }
+
+export function requireSameOrigin(request: Request): boolean {
+  const origin = request.headers.get("origin");
+  if (!origin) return false;
+  return verifySameOrigin(request);
+}
