@@ -38,11 +38,13 @@ export async function withServerApi<T>(
     if (e instanceof ServerError) return apiErrorFromServer(e);
     if (e instanceof DockerProviderError) {
       const message = sanitizeConnectionMessage(e.detail ?? e.message);
-      setServerStatus(db, serverId, {
-        status: "ERROR",
-        lastCheckedAt: now,
-        lastError: message,
-      });
+      if (e.status >= 500) {
+        setServerStatus(db, serverId, {
+          status: "ERROR",
+          lastCheckedAt: now,
+          lastError: message,
+        });
+      }
       return apiError(e.code, e.message, e.status, message);
     }
     const message = sanitizeConnectionMessage(e);

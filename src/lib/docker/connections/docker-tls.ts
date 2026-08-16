@@ -2,8 +2,13 @@ import type { DockerServerRow, DecryptedTlsCredentials } from "@/lib/servers/typ
 import { serverValidationError } from "@/lib/servers/errors";
 import type { DockerConnectionConfig } from "./types";
 
-export function isValidPem(value: string): boolean {
-  return value.includes("-----BEGIN ") && value.includes("-----END ") && value.trim().length > 32;
+export function isValidPem(value: unknown): boolean {
+  return (
+    typeof value === "string" &&
+    value.includes("-----BEGIN ") &&
+    value.includes("-----END ") &&
+    value.trim().length > 32
+  );
 }
 
 export function dockerTlsConfig(server: DockerServerRow, creds: DecryptedTlsCredentials): DockerConnectionConfig {

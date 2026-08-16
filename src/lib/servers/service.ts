@@ -102,10 +102,21 @@ export function validateServerInput(input: ServerCreateInput): void {
   }
 }
 
-function validateTlsCredentials(creds: ServerCredentialInput): void {
-  if (!isValidPem(creds.cert)) throw serverValidationError("Client certificate is not a valid PEM.");
-  if (!isValidPem(creds.key)) throw serverValidationError("Client private key is not a valid PEM.");
-  if (creds.ca !== undefined && !isValidPem(creds.ca)) {
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function validateTlsCredentials(creds: unknown): void {
+  if (!isRecord(creds)) {
+    throw serverValidationError("TLS credentials must be an object with cert and key PEM values.");
+  }
+  if (typeof creds.cert !== "string" || !isValidPem(creds.cert)) {
+    throw serverValidationError("Client certificate is not a valid PEM.");
+  }
+  if (typeof creds.key !== "string" || !isValidPem(creds.key)) {
+    throw serverValidationError("Client private key is not a valid PEM.");
+  }
+  if (creds.ca !== undefined && (typeof creds.ca !== "string" || !isValidPem(creds.ca))) {
     throw serverValidationError("CA certificate is not a valid PEM.");
   }
 }
@@ -181,8 +192,8 @@ export function updateServer(
   const input: ServerUpdateInput = patch;
   if (input.connectionType) validateServerInput({ ...input, name: input.name ?? existing.name } as ServerCreateInput);
   const connectionType = (input.connectionType ?? existing.connection_type) as ServerConnectionType;
-  if (connectionType === "DOCKER_TLS" && input.credentials && !isValidPem(input.credentials.key)) {
-    throw serverValidationError("Client private key is not a valid PEM.");
+  if (connectionType === "DOCKER_TLS" && input.credentials) {
+    validateTlsCredentials(input.credentials);
   }
   if (connectionType === "DOCKER_TLS" && !hasCredential(db, id) && !input.credentials) {
     throw serverValidationError("TLS credentials are required for a Docker TLS server.");

@@ -5,6 +5,7 @@ import { getAuthConfig } from "@/lib/auth/config";
 const sessionCookieName = getAuthConfig().sessionCookieName;
 
 const PROTECTED_PREFIXES = [
+  "/servers",
   "/containers",
   "/images",
   "/volumes",
