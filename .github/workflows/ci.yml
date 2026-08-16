@@ -18,7 +18,7 @@ jobs:
           cache: 'npm'
       - run: npm ci
       - run: npm run lint
-      - run: npx tsc --noEmit
       - run: npm test
       - run: npm run build
+      - run: npx tsc --noEmit
       - run: npm audit --omit=dev
