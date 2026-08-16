@@ -63,13 +63,35 @@ export function ServerForm({ server, onSaved, onCancel }: ServerFormProps) {
   }
 
   async function handleTest() {
-    if (!server) return;
     setTesting(true);
     setTestResult(null);
     try {
-      const result = await fetchApi<ConnectionTestResult>(`/api/servers/${server.id}/test`, {
-        method: "POST",
-      });
+      let result: ConnectionTestResult;
+
+      if (isNew) {
+        const credentials =
+          needsCredentials && credentialsProvided ? { ca: ca.trim() || undefined, cert: cert.trim(), key: key.trim() } : undefined;
+
+        result = await fetchApi<ConnectionTestResult>("/api/servers/test-config", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name,
+            description,
+            connectionType,
+            socketPath: connectionType === "LOCAL_SOCKET" ? socketPath : undefined,
+            host: connectionType === "DOCKER_TLS" ? host : undefined,
+            port: connectionType === "DOCKER_TLS" ? Number(port) : undefined,
+            tlsVerify,
+            credentials,
+          }),
+        });
+      } else {
+        result = await fetchApi<ConnectionTestResult>(`/api/servers/${server.id}/test`, {
+          method: "POST",
+        });
+      }
+
       setTestResult(result);
     } catch (e) {
       setTestResult({
@@ -281,7 +303,7 @@ export function ServerForm({ server, onSaved, onCancel }: ServerFormProps) {
           {saving && <Loader2 className="size-4 animate-spin" />}
           {isNew ? "Create server" : "Save changes"}
         </Button>
-        <Button type="button" variant="outline" disabled={!server || testing} onClick={handleTest} title={!server ? "Save the server first, then test it" : undefined}>
+        <Button type="button" variant="outline" disabled={testing} onClick={handleTest}>
           {testing ? <Loader2 className="size-4 animate-spin" /> : null}
           Test Connection
         </Button>

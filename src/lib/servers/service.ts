@@ -311,4 +311,56 @@ export async function testConnection(
   }
 }
 
+export async function testConnectionConfig(
+  input: ServerCreateInput
+): Promise<ConnectionTestResult> {
+  validateServerInput(input);
+  if (input.connectionType === "DOCKER_TLS") {
+    if (!input.credentials) throw serverValidationError("TLS credentials are required.");
+    validateTlsCredentials(input.credentials);
+  }
+
+  // Temporary row for the factory, NOT persisted
+  const tempRow: DockerServerRow = {
+    id: "temp",
+    name: input.name,
+    description: input.description || null,
+    connection_type: input.connectionType,
+    provider_kind: "docker", // Strictly docker provider for config tests
+    socket_path: input.connectionType === "LOCAL_SOCKET" ? (input.socketPath || "/var/run/docker.sock") : null,
+    host: input.connectionType === "DOCKER_TLS" ? input.host || null : null,
+    port: input.connectionType === "DOCKER_TLS" ? (input.port ?? 2376) : null,
+    tls_verify: input.tlsVerify !== false ? 1 : 0,
+    enabled: 1,
+    status: "ONLINE",
+    mock_seed: null,
+    created_at: "",
+    updated_at: "",
+    last_checked_at: null,
+    last_success_at: null,
+    last_error: null,
+  };
+
+  const provider = DockerProviderFactory.create(tempRow, input.credentials || undefined);
+
+  try {
+    const info = await provider.getSystemInfo();
+    return {
+      ok: true,
+      server: {
+        id: "new",
+        name: input.name,
+        status: "ONLINE",
+        dockerVersion: info.serverVersion,
+        apiVersion: info.apiVersion,
+        os: info.operatingSystem,
+        architecture: info.arch,
+      },
+    };
+  } catch (e) {
+    const message = sanitizeConnectionMessage(e);
+    return { ok: false, error: `Unable to connect to ${input.name}.`, detail: message };
+  }
+}
+
 export type { ServerError };

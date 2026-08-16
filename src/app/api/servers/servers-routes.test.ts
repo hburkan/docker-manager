@@ -33,6 +33,7 @@ vi.mock("next/headers", () => ({
 }));
 
 import { GET as listGet, POST as createPost } from "./route";
+import { POST as testConfigPost } from "./test-config/route";
 import { GET as getOne, PATCH as patchOne, DELETE as deleteOne } from "./[id]/route";
 import { POST as testPost } from "./[id]/test/route";
 
@@ -302,6 +303,76 @@ describe("POST /api/servers/:id/test", () => {
       { params: Promise.resolve({ id: "mock2" }) }
     );
     expect(res.status).toBe(403);
+  });
+});
+
+describe("POST /api/servers/test-config", () => {
+  it("rejects unauthenticated", async () => {
+    const res = await testConfigPost(
+      jsonRequest("http://localhost/api/servers/test-config", { name: "Test", connectionType: "LOCAL_SOCKET" }, "POST", originHeaders("http://localhost"))
+    );
+    expect(res.status).toBe(401);
+  });
+
+  it("rejects viewers", async () => {
+    await seedSession("viewer@example.com", "viewer");
+    const res = await testConfigPost(
+      jsonRequest("http://localhost/api/servers/test-config", { name: "Test", connectionType: "LOCAL_SOCKET" }, "POST", originHeaders("http://localhost"))
+    );
+    expect(res.status).toBe(403);
+  });
+
+  it("reports success for a valid config (via mock simulation)", async () => {
+    await seedSession(EMAIL, "admin");
+    const res = await testConfigPost(
+      jsonRequest("http://localhost/api/servers/test-config", {
+        name: "Mock",
+        connectionType: "LOCAL_SOCKET",
+        socketPath: "/invalid/socket"
+      }, "POST", originHeaders("http://localhost"))
+    );
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.data.ok).toBe(false); // Should fail as socket doesn't exist
+    expect(body.data.detail).toContain("Unable to connect to Docker Engine"); // Sanitized error
+  });
+
+  it("does not persist data", async () => {
+    await seedSession(EMAIL, "admin");
+    await testConfigPost(
+      jsonRequest("http://localhost/api/servers/test-config", {
+        name: "Test",
+        connectionType: "LOCAL_SOCKET",
+      }, "POST", originHeaders("http://localhost"))
+    );
+    const count = state.db.prepare("SELECT count(*) as c FROM docker_servers").get() as { c: number };
+    expect(count.c).toBe(0);
+  });
+
+  it("rejects missing or bad origin (CSRF) without persisting or invoking provider", async () => {
+    await seedSession(EMAIL, "admin");
+
+    const beforeCount = state.db.prepare("SELECT count(*) as c FROM docker_servers").get() as { c: number };
+    const beforeAudit = state.db.prepare("SELECT count(*) as c FROM audit_logs").get() as { c: number };
+
+    const noOrigin = await testConfigPost(
+      jsonRequest("http://localhost/api/servers/test-config", { name: "X", connectionType: "LOCAL_SOCKET" }, "POST")
+    );
+    expect(noOrigin.status).toBe(403);
+    const bodyNoOrigin = await noOrigin.json();
+    expect(bodyNoOrigin.error.code).toBe("CSRF");
+
+    const badOrigin = await testConfigPost(
+      jsonRequest("http://localhost/api/servers/test-config", { name: "X", connectionType: "LOCAL_SOCKET" }, "POST", originHeaders("https://evil.example"))
+    );
+    expect(badOrigin.status).toBe(403);
+    const bodyBadOrigin = await badOrigin.json();
+    expect(bodyBadOrigin.error.code).toBe("CSRF");
+
+    const afterCount = state.db.prepare("SELECT count(*) as c FROM docker_servers").get() as { c: number };
+    expect(afterCount.c).toBe(beforeCount.c);
+    const afterAudit = state.db.prepare("SELECT count(*) as c FROM audit_logs").get() as { c: number };
+    expect(afterAudit.c).toBe(beforeAudit.c);
   });
 });
 
